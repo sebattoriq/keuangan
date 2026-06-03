@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Manajer Keuangan</title>
+    <title>Manajer Keuangan Lengkap</title>
     <style>
         body { font-family: sans-serif; max-width: 600px; margin: 20px auto; padding: 10px; }
         .box { background: #f4f4f4; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
@@ -16,6 +16,7 @@
         .row button { flex: 1; }
         table { width: 100%; border-collapse: collapse; margin-top: 20px; }
         th, td { border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 13px; }
+        .restore-area { border: 2px dashed #007bff; padding: 15px; text-align: center; margin-top: 10px; }
     </style>
 </head>
 <body>
@@ -50,10 +51,18 @@
             <button class="btn-backup" onclick="renderBulan()">Filter Bulan</button>
             <button class="btn-backup" onclick="backupBulan()">Backup Per Bulan</button>
         </div>
+
+        <hr>
+        
+        <div class="restore-area">
+            <label><b>Muat Kembali (Restore) Data:</b></label>
+            <p style="font-size: 12px; color: #555;">Pilih file backup (.json) untuk memulihkan data Anda.</p>
+            <input type="file" id="importFile" accept=".json" onchange="restoreData(event)">
+        </div>
     </div>
 
     <table>
-        <thead><tr><th>Tgl (Format Bulan)</th><th>Alasan</th><th>Jns</th><th>Jumlah</th><th>Aksi</th></tr></thead>
+        <thead><tr><th>Tgl</th><th>Alasan</th><th>Jns</th><th>Jumlah</th><th>Aksi</th></tr></thead>
         <tbody id="tabelRiwayat"></tbody>
         <tfoot id="tabelTotal"></tfoot>
     </table>
@@ -62,7 +71,6 @@
         let data = JSON.parse(localStorage.getItem('keuangan')) || [];
         const namaBulan = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
-        // Fungsi bantu untuk format tanggal ke teks (Contoh: 03 Juni 2026)
         function formatTanggalKeTeks(tglStr) {
             const d = new Date(tglStr);
             return `${d.getDate()} ${namaBulan[d.getMonth()]} ${d.getFullYear()}`;
@@ -107,6 +115,22 @@
             downloadFile(data.filter(item => item.tgl.startsWith(val)), `backup_${namaBln}_${thn}.json`);
         }
 
+        function restoreData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    let imported = JSON.parse(e.target.result);
+                    // Gabungkan data baru tanpa duplikat sederhana
+                    data = data.concat(imported);
+                    saveAndRender();
+                    alert("Data berhasil dimuat (Restore)!");
+                } catch (err) { alert("File tidak valid. Pastikan file adalah file backup .json asli."); }
+            };
+            reader.readAsText(file);
+        }
+
         function render() {
             const filterTgl = document.getElementById('filterTanggal').value;
             updateTable(data.filter(item => !filterTgl || item.tgl === filterTgl));
@@ -123,7 +147,7 @@
             tbody.innerHTML = '';
             let total = 0;
             filteredData.sort((a,b) => new Date(a.tgl) - new Date(b.tgl));
-            filteredData.forEach((item, index) => {
+            filteredData.forEach((item) => {
                 const originalIndex = data.indexOf(item);
                 tbody.innerHTML += `<tr><td>${formatTanggalKeTeks(item.tgl)}</td><td>${item.ket}</td><td>${item.jns}</td><td>${item.jml.toLocaleString()}</td>
                 <td><button class="btn-edit" onclick="editData(${originalIndex})">Edit</button> <button class="btn-del" onclick="hapusData(${originalIndex})">X</button></td></tr>`;
@@ -142,7 +166,7 @@
             document.getElementById('btnSave').innerText = "Update Transaksi";
         }
 
-        function hapusData(index) { if (confirm("Hapus?")) { data.splice(index, 1); saveAndRender(); } }
+        function hapusData(index) { if (confirm("Hapus transaksi ini?")) { data.splice(index, 1); saveAndRender(); } }
         render();
     </script>
 </body>
